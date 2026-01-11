@@ -10,6 +10,10 @@ struct Tensor4D {
     Tensor4D(unsigned int const shape_[4], T const *data_) {
         unsigned int size = 1;
         // TODO: 填入正确的 shape 并计算 size
+	for (int i = 0; i < 4; ++i) {
+            shape[i] = shape_[i];
+            size *= shape[i]; 
+        }
         data = new T[size];
         std::memcpy(data, data_, size * sizeof(T));
     }
@@ -28,6 +32,43 @@ struct Tensor4D {
     // 则 `this` 与 `others` 相加时，3 个形状为 `[1, 2, 1, 4]` 的子张量各自与 `others` 对应项相加。
     Tensor4D &operator+=(Tensor4D const &others) {
         // TODO: 实现单向广播的加法
+        unsigned int this_strides[4];
+        unsigned int other_strides[4];
+        
+        this_strides[3] = 1;
+        other_strides[3] = 1;
+        
+        for (int i = 2; i >= 0; --i) {
+            this_strides[i] = this_strides[i+1] * shape[i+1];
+            other_strides[i] = other_strides[i+1] * others.shape[i+1];
+        }
+
+        for (unsigned int i0 = 0; i0 < shape[0]; ++i0) {
+            unsigned int other_idx0 = (others.shape[0] == 1) ? 0 : i0;
+            for (unsigned int i1 = 0; i1 < shape[1]; ++i1) {
+                unsigned int other_idx1 = (others.shape[1] == 1) ? 0 : i1;
+                for (unsigned int i2 = 0; i2 < shape[2]; ++i2) {
+                    unsigned int other_idx2 = (others.shape[2] == 1) ? 0 : i2;
+                    for (unsigned int i3 = 0; i3 < shape[3]; ++i3) {
+                        unsigned int other_idx3 = (others.shape[3] == 1) ? 0 : i3;
+                        
+                        // 计算this的索引
+                        unsigned int this_idx = i0 * this_strides[0] +
+                                               i1 * this_strides[1] +
+                                               i2 * this_strides[2] +
+                                               i3 * this_strides[3];
+                        
+                        // 计算others的索引
+                        unsigned int other_idx = other_idx0 * other_strides[0] +
+                                                other_idx1 * other_strides[1] +
+                                                other_idx2 * other_strides[2] +
+                                                other_idx3 * other_strides[3];
+                        
+                        data[this_idx] += others.data[other_idx];
+                    }
+                }
+            }
+        }
         return *this;
     }
 };

@@ -11,7 +11,11 @@ struct Tensor {
     Tensor(unsigned int const shape_[N]) {
         unsigned int size = 1;
         // TODO: 填入正确的 shape 并计算 size
-        data = new T[size];
+        for (unsigned int i = 0;i < N;i++){
+		shape[i] = shape_[i];
+		size *= shape[i];
+	}
+	data = new T[size];
         std::memset(data, 0, size * sizeof(T));
     }
     ~Tensor() {
@@ -32,9 +36,17 @@ struct Tensor {
 private:
     unsigned int data_index(unsigned int const indices[N]) const {
         unsigned int index = 0;
+	unsigned int strides[N];
+        if (N > 0) {
+            strides[N-1] = 1;
+            for (int i = N-2; i >= 0; --i) {
+                strides[i] = strides[i+1] * shape[i+1];
+            }
+        }
         for (unsigned int i = 0; i < N; ++i) {
             ASSERT(indices[i] < shape[i], "Invalid index");
             // TODO: 计算 index
+	    index += indices[i] * strides[i];
         }
         return index;
     }
